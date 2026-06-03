@@ -77,4 +77,88 @@ def test_recipe_len_returns_unique_count():
         Ingredient("Соль", 10, "г"),
     ])
     assert len(r) == 2
-    
+
+def test_shopping_list_add_recipe():
+    r = Recipe("Пицца", [Ingredient("Мука", 500, "г")])
+    sl = ShoppingList()
+    sl.add_recipe(r, 2)
+    items = sl.get_list()
+    assert len(items) == 1
+    assert items[0].quantity == 1000.0
+
+
+@pytest.mark.parametrize("portions", [0, -1])
+def test_shopping_list_invalid_portions_raises(portions):
+    r = Recipe("Пицца", [Ingredient("Мука", 500, "г")])
+    sl = ShoppingList()
+    with pytest.raises(ValueError):
+        sl.add_recipe(r, portions)
+
+
+def test_shopping_list_remove_recipe():
+    r1 = Recipe("Пицца", [Ingredient("Мука", 500, "г")])
+    r2 = Recipe("Хлеб", [Ingredient("Соль", 10, "г")])
+    sl = ShoppingList()
+    sl.add_recipe(r1, 1)
+    sl.add_recipe(r2, 1)
+    sl.remove_recipe("Пицца")
+    items = sl.get_list()
+    assert len(items) == 1
+    assert items[0].name == "Соль"
+
+
+def test_shopping_list_remove_missing_recipe_no_error():
+    r = Recipe("Пицца", [Ingredient("Мука", 500, "г")])
+    sl = ShoppingList()
+    sl.add_recipe(r, 1)
+    sl.remove_recipe("Незнакомое блюдо")
+    assert len(sl.get_list()) == 1
+
+
+def test_shopping_list_get_list_sums_same_ingredients():
+    r1 = Recipe("Маргарита", [Ingredient("Мука", 300, "г")])
+    r2 = Recipe("4 сыра", [Ingredient("Мука", 300, "г")])
+    sl = ShoppingList()
+    sl.add_recipe(r1, 1)
+    sl.add_recipe(r2, 1)
+    items = sl.get_list()
+    assert len(items) == 1
+    assert items[0].quantity == 600.0
+
+
+def test_shopping_list_get_list_sorted_by_name():
+    r = Recipe("Пицца", [
+        Ingredient("Сыр", 200, "г"),
+        Ingredient("Мука", 500, "г"),
+        Ingredient("Базилик", 5, "г"),
+    ])
+    sl = ShoppingList()
+    sl.add_recipe(r, 1)
+    items = sl.get_list()
+    names = []
+    for i in items:
+        names.append(i.name)
+    assert names == sorted(names)
+
+
+def test_shopping_list_add_combines():
+    r1 = Recipe("Пицца", [Ingredient("Мука", 500, "г")])
+    r2 = Recipe("Хлеб", [Ingredient("Соль", 10, "г")])
+    sl1 = ShoppingList()
+    sl1.add_recipe(r1, 1)
+    sl2 = ShoppingList()
+    sl2.add_recipe(r2, 1)
+    combined = sl1 + sl2
+    assert len(combined.get_list()) == 2
+
+
+def test_shopping_list_add_does_not_modify_originals():
+    r1 = Recipe("Пицца", [Ingredient("Мука", 500, "г")])
+    r2 = Recipe("Хлеб", [Ingredient("Соль", 10, "г")])
+    sl1 = ShoppingList()
+    sl1.add_recipe(r1, 1)
+    sl2 = ShoppingList()
+    sl2.add_recipe(r2, 1)
+    _ = sl1 + sl2
+    assert len(sl1.get_list()) == 1
+    assert len(sl2.get_list()) == 1
